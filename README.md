@@ -9,7 +9,7 @@ curl
   -> https://ssh.ghoufrita.workers.dev        (Cloudflare Worker, bearer auth)
   -> https://app-6hxyk0u5l0.../ssh/...        (platform reverse proxy, port 18080)
   -> nginx :18080                             (single exposed port, path router)
-  -> ghoufy-agent 127.0.0.1:18081             (persistent shell + file transfer)
+  -> Ghoufy 127.0.0.1:18081                   (persistent shell + file transfer)
 ```
 
 The agent runs as root, keeps persistent bash sessions, streams command output, and exposes file upload/download. nginx is the only process listening on the public port.

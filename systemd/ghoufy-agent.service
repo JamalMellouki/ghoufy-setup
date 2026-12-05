@@ -1,5 +1,5 @@
 [Unit]
-Description=Ghoufy SSH-over-HTTP Agent
+Description=Ghoufy
 After=network-online.target
 Wants=network-online.target
 

@@ -47,7 +47,7 @@ SESSION_RE = re.compile(r"^[A-Za-z0-9_.-]{1,64}$")
 
 
 def log(message: str) -> None:
-    print(f"[ghoufy-agent] {message}", file=sys.stderr, flush=True)
+    print(f"[Ghoufy] {message}", file=sys.stderr, flush=True)
 
 
 class ShellSession:
@@ -367,7 +367,7 @@ class Handler(BaseHTTPRequestHandler):
     # ------------------------------------------------------------------ pages
     def handle_help(self):
         self.send_json(200, {
-            "service": "ghoufy-agent",
+            "service": "Ghoufy",
             "version": VERSION,
             "auth": "Authorization: Bearer <GHOUFY_TOKEN>",
             "endpoints": {
@@ -386,7 +386,7 @@ class Handler(BaseHTTPRequestHandler):
     def handle_health(self):
         self.send_json(200, {
             "ok": True,
-            "service": "ghoufy-agent",
+            "service": "Ghoufy",
             "version": VERSION,
             "hostname": socket.gethostname(),
             "user": getpass.getuser(),
