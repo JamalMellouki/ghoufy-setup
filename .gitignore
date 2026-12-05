@@ -2,5 +2,7 @@ __pycache__/
 *.pyc
 *.log
 .env
+.dev.vars
+.wrangler/
 secrets.txt
 .deploy/

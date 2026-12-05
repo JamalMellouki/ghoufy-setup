@@ -1,0 +1,20 @@
+name = "vps"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+# Non-secret configuration. The Worker name gives:
+#   https://vps.ghoufrita.workers.dev
+[vars]
+AGENT_URL = "https://app-6hxyk0u5l0.ca-central-2.artificiallabs.net/ssh"
+SSH_URL = "https://ssh.ghoufrita.workers.dev"
+
+# Secrets are set once, then rotatable without editing or redeploying code:
+#
+#   npx wrangler secret put GHOUFY_TOKEN --name vps
+#   npx wrangler secret put UI_USERNAME  --name vps
+#   npx wrangler secret put UI_PASSWORD  --name vps
+#   npx wrangler secret put UI_SESSION_SECRET --name vps
+#
+# UI_SESSION_SECRET should be 32+ random bytes, for example:
+#   openssl rand -base64 48

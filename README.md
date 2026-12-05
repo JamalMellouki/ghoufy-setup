@@ -1,18 +1,55 @@
 # Ghoufy Setup
 
-SSH-like control of a single-port VM over plain HTTP(S), through a Cloudflare Worker.
+SSH-like control of a single-port VM over plain HTTP(S), through Cloudflare Workers.
+Includes a protected web console with a live dashboard and a real interactive terminal.
 
 ## Architecture
 
 ```
-curl
-  -> https://ssh.ghoufrita.workers.dev        (Cloudflare Worker, bearer auth)
+browser
+  -> https://vps.ghoufrita.workers.dev        (Cloudflare Worker, cookie auth)
+  -> dashboard / remote guide / xterm PTY
   -> https://app-6hxyk0u5l0.../ssh/...        (platform reverse proxy, port 18080)
   -> nginx :18080                             (single exposed port, path router)
-  -> Ghoufy 127.0.0.1:18081                   (persistent shell + file transfer)
+  -> Ghoufy 127.0.0.1:18081                   (persistent shell, file transfer, PTY)
+
+curl / coding agents
+  -> https://ssh.ghoufrita.workers.dev        (Cloudflare Worker, bearer auth)
+  -> same nginx and agent path
 ```
 
-The agent runs as root, keeps persistent bash sessions, streams command output, and exposes file upload/download. nginx is the only process listening on the public port.
+The agent runs as root, keeps persistent bash sessions, streams command output, exposes file upload/download, and hosts real PTY sessions. nginx is the only process listening on the public port.
+
+## Web console
+
+- URL: <https://vps.ghoufrita.workers.dev>
+- Temporary username: `ghoufy`
+- Temporary password: `ghoufy@me`
+
+Pages:
+
+| Page | Purpose |
+| --- | --- |
+| `/` | Live dashboard: status, uptime, CPU, RAM, swap, storage, network, services, health |
+| `/remote` | SSH endpoint, token, and one integrated agent prompt for VS Code, opencode, Claude Code, Cursor, Aider, Codex, etc. |
+| `/terminal` | Real interactive PTY shell rendered with xterm.js; resize, scrollback, reconnect |
+
+The dashboard refreshes every 5 seconds from `/api/stats`. The terminal proxies `/api/pty/*` to the agent, which runs a genuine Linux PTY with `xterm-256color`.
+
+### Deploy the console Worker
+
+The console is a separate Worker in `vps/`:
+
+```bash
+cd vps
+npx wrangler deploy --name vps
+npx wrangler secret put GHOUFY_TOKEN      --name vps   # agent bearer token
+npx wrangler secret put UI_USERNAME       --name vps
+npx wrangler secret put UI_PASSWORD       --name vps
+npx wrangler secret put UI_SESSION_SECRET --name vps   # openssl rand -hex 32
+```
+
+`vps/wrangler.toml` contains the non-secret `AGENT_URL` and `SSH_URL` variables. The public URL is `https://vps.ghoufrita.workers.dev` when the `workers.dev` subdomain is `ghoufrita`.
 
 ## Install (one command)
 
@@ -108,14 +145,15 @@ No timeout is applied by default. Add `?timeout=SECONDS` to `/exec` if you want 
 
 ## Security
 
-- Every request needs `Authorization: Bearer ghoufy@me`.
+- The dashboard needs a signed session cookie; the SSH API needs `Authorization: Bearer ghoufy@me`.
+- UI credentials and the session secret live in Cloudflare Worker secrets, not in code.
 - The agent listens only on `127.0.0.1:18081`; nginx is the only public listener.
 - nginx is configured for port `18080` with no body-size limit.
 - Agent state is stored in `/etc/ghoufy/agent.env` (mode `600`, root only).
 - The Worker token is a Cloudflare secret binding named `GHOUFY_TOKEN`.
-- The public repo contains no secrets.
+- The public repo contains no Cloudflare or GitHub credentials.
 
-`ghoufy@me` is deliberately simple. To change it, re-run the installer with a new `GHOUFY_TOKEN` **and** update the Worker secret:
+`ghoufy@me` is deliberately simple and temporary. To rotate the SSH token, re-run the installer with a new `GHOUFY_TOKEN` **and** update the Worker secret:
 
 ```bash
 cd /opt/ghoufy-setup
@@ -124,6 +162,17 @@ cd worker
 npx wrangler secret put GHOUFY_TOKEN   # paste the same new token
 npx wrangler deploy
 ```
+
+To change the dashboard username or password, update the `vps` Worker secrets — no code change or redeploy is needed:
+
+```bash
+cd /opt/ghoufy-setup/vps
+npx wrangler secret put UI_USERNAME --name vps    # e.g. your-name
+npx wrangler secret put UI_PASSWORD --name vps    # e.g. a long random password
+npx wrangler secret put UI_SESSION_SECRET --name vps   # openssl rand -hex 32
+```
+
+Rotating `UI_SESSION_SECRET` signs everyone out immediately. If you also run the `ssh` Worker with the new token, update its `GHOUFY_TOKEN` secret the same way.
 
 ## Manage
 
@@ -143,11 +192,18 @@ sudo bash /opt/ghoufy-setup/uninstall.sh
 ## Repo layout
 
 ```
-agent/ghoufy_agent.py       Python agent (stdlib only)
+agent/ghoufy_agent.py       Python agent (stdlib only, shell + PTY + stats)
 nginx/ghoufy.conf           Port-18080 router
 systemd/ghoufy-agent.service
-worker/worker.js            Cloudflare Worker edge
+worker/worker.js            SSH Cloudflare Worker (bearer auth)
 worker/wrangler.toml.example
+vps/worker.js               Console Worker (cookie auth, dashboard, terminal proxy)
+vps/styles.js               Shared console CSS and layout
+vps/login.js                Login page
+vps/dashboard.js            Live dashboard
+vps/remote.js               Remote-access guide and one agent prompt
+vps/terminal.js             xterm.js PTY client
+vps/wrangler.toml           Console Worker config
 bootstrap.sh                Clone + run installer
 install.sh                  Provision the VM
 uninstall.sh
