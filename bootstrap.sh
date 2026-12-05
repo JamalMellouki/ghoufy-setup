@@ -14,7 +14,7 @@ if ! command -v git >/dev/null 2>&1; then
   say "Installing git..."
   if command -v apt-get >/dev/null 2>&1; then
     export DEBIAN_FRONTEND=noninteractive
-    apt-get update -y && apt-get install -y git ca-certificates
+    apt-get -o DPkg::Lock::Timeout=300 update -y && apt-get -o DPkg::Lock::Timeout=300 install -y git ca-certificates
   elif command -v dnf >/dev/null 2>&1; then
     dnf install -y git ca-certificates
   elif command -v yum >/dev/null 2>&1; then

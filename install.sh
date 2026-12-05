@@ -34,8 +34,8 @@ fi
 install_packages() {
   if command -v apt-get >/dev/null 2>&1; then
     export DEBIAN_FRONTEND=noninteractive
-    apt-get update -y
-    apt-get install -y python3 nginx curl ca-certificates
+    apt-get -o DPkg::Lock::Timeout=300 update -y
+    apt-get -o DPkg::Lock::Timeout=300 install -y python3 nginx curl ca-certificates
   elif command -v dnf >/dev/null 2>&1; then
     dnf install -y python3 nginx curl ca-certificates
   elif command -v yum >/dev/null 2>&1; then
