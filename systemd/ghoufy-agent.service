@@ -1,0 +1,17 @@
+[Unit]
+Description=Ghoufy SSH-over-HTTP Agent
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+EnvironmentFile=/etc/ghoufy/agent.env
+ExecStart=__PYTHON__ __AGENT__
+Restart=always
+RestartSec=2
+User=root
+Group=root
+LimitNOFILE=1048576
+
+[Install]
+WantedBy=multi-user.target

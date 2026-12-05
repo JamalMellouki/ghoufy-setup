@@ -1,0 +1,12 @@
+name = "ssh"
+main = "worker.js"
+compatibility_date = "2025-01-01"
+
+[vars]
+UPSTREAM = "https://app-6hxyk0u5l0.ca-central-2.artificiallabs.net"
+
+# The token is a secret, not a plain-text var:
+#   npx wrangler secret put GHOUFY_TOKEN
+#
+# Deploy:
+#   npx wrangler deploy
