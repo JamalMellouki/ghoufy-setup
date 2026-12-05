@@ -544,6 +544,16 @@ export function dashboardPage() {
         <a class="btn primary" href="/terminal">Open terminal</a>
       </div>
     </article>
+    <article class="service-card">
+      <div class="service-icon">oc</div>
+      <h3>OpenCode</h3>
+      <p>The full OpenCode V2 web workspace running on the VM. Signing in to this console unlocks it without a second password.</p>
+      <div class="mini-endpoint">opencode.ghoufrita.workers.dev</div>
+      <div class="tool-badges"><span>Web UI</span><span>Agent</span><span>Sessions</span><span>Shared sign-in</span></div>
+      <div class="card-actions">
+        <a class="btn primary" href="https://opencode.ghoufrita.workers.dev" target="_blank" rel="noreferrer">Open OpenCode</a>
+      </div>
+    </article>
   </div>
 </main>`;
 

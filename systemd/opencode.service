@@ -1,0 +1,21 @@
+[Unit]
+Description=OpenCode web server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+EnvironmentFile=/etc/ghoufy/opencode.env
+Environment=HOME=__OPENCODE_HOME__
+Environment=OPENCODE_DISABLE_AUTOUPDATE=1
+Environment=OPENCODE_LOG_LEVEL=info
+WorkingDirectory=__OPENCODE_HOME__
+ExecStart=__OPENCODE_BIN__ serve --hostname 127.0.0.1 --port __OPENCODE_PORT__
+Restart=always
+RestartSec=2
+User=root
+Group=root
+LimitNOFILE=1048576
+
+[Install]
+WantedBy=multi-user.target

@@ -481,7 +481,7 @@ details.more[open] summary::before { content: "\\2212"; }
 .section-head .eyebrow { margin-bottom: 3px; }
 .section-head h2 { margin: 0; font-size: 20px; letter-spacing: -.02em; }
 
-.service-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.service-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
 .service-card {
   position: relative;
   overflow: hidden;
@@ -570,9 +570,10 @@ details.more[open] summary::before { content: "\\2212"; }
 }
 `;
 
-function navLink(href, label, key, active) {
+function navLink(href, label, key, active, external = false) {
   const className = key === active ? ' class="active"' : "";
-  return `<a href="${href}"${className}>${label}</a>`;
+  const attributes = external ? ' target="_blank" rel="noreferrer"' : "";
+  return `<a href="${href}"${className}${attributes}>${label}</a>`;
 }
 
 export function layout({
@@ -607,6 +608,7 @@ ${head}
       ${navLink("/", "Dashboard", "dashboard", active)}
       ${navLink("/remote", "Remote access", "remote", active)}
       ${navLink("/terminal", "Terminal", "terminal", active)}
+      ${navLink("https://opencode.ghoufrita.workers.dev", "OpenCode ↗", "opencode", active, true)}
     </nav>
     <div class="top-right">
       <span class="live" id="edge-live"><i></i><span id="edge-live-text">Live</span></span>

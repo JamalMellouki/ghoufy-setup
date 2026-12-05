@@ -460,6 +460,7 @@ def collect_stats():
     for unit in (
         "ghoufy-agent.service",
         "nginx.service",
+        "opencode.service",
         "ghoufy-zram.service",
         "systemd-networkd.service",
         "systemd-resolved.service",
@@ -531,7 +532,7 @@ def collect_stats():
     if swap_total and (100.0 * swap_used / swap_total) >= 90:
         warnings.append("Swap usage is high")
     for service in key_services:
-        if service["name"] in ("ghoufy-agent.service", "nginx.service", "ghoufy-zram.service") and service["active"] != "active":
+        if service["name"] in ("ghoufy-agent.service", "nginx.service", "opencode.service", "ghoufy-zram.service") and service["active"] != "active":
             warnings.append(f"{service['name']} is not active")
 
     return {

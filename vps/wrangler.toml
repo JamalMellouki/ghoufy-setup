@@ -8,6 +8,8 @@ workers_dev = true
 [vars]
 AGENT_URL = "https://app-6hxyk0u5l0.ca-central-2.artificiallabs.net/ssh"
 SSH_URL = "https://ssh.ghoufrita.workers.dev"
+# The signed session is shared with opencode.ghoufrita.workers.dev.
+SESSION_COOKIE_DOMAIN = "ghoufrita.workers.dev"
 
 # Secrets are set once, then rotatable without editing or redeploying code:
 #

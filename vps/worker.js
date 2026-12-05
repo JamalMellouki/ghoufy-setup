@@ -31,8 +31,15 @@ import { dashboardPage } from "./dashboard.js";
 import { remotePage } from "./remote.js";
 import { terminalPage } from "./terminal.js";
 
-const SESSION_COOKIE = "ghoufy_vps";
+const SESSION_COOKIE = "ghoufy_sso";
 const SESSION_TTL = 24 * 60 * 60;
+const DEFAULT_COOKIE_DOMAIN = "ghoufrita.workers.dev";
+// Login redirects may leave this origin only for the OpenCode Worker, which
+// shares the same signed session. Everything else stays a local path.
+const TRUSTED_NEXT_HOSTS = new Set([
+  "vps.ghoufrita.workers.dev",
+  "opencode.ghoufrita.workers.dev",
+]);
 
 const DEFAULT_AGENT_URL =
   "https://app-6hxyk0u5l0.ca-central-2.artificiallabs.net/ssh";
@@ -69,7 +76,8 @@ const CSP = [
   "worker-src 'none'",
   "frame-ancestors 'none'",
   "base-uri 'none'",
-  "form-action 'self'",
+  // Chrome checks the post-login 303 redirect against form-action too.
+  "form-action 'self' https://opencode.ghoufrita.workers.dev",
 ].join("; ");
 
 const BASE_HEADERS = {
@@ -93,6 +101,9 @@ function getConfig(env) {
     user: String(env.UI_USERNAME || DEFAULT_USERNAME).trim(),
     pass: String(env.UI_PASSWORD || DEFAULT_PASSWORD),
     secret: sessionSecret(env),
+    cookieDomain: String(env.SESSION_COOKIE_DOMAIN || DEFAULT_COOKIE_DOMAIN)
+      .trim()
+      .replace(/^\./, ""),
   };
 }
 
@@ -235,7 +246,7 @@ async function readSession(request, cfg) {
   }
 }
 
-function sessionCookie(token, secure) {
+function sessionCookie(token, secure, cfg) {
   const parts = [
     `${SESSION_COOKIE}=${token}`,
     "Path=/",
@@ -243,11 +254,12 @@ function sessionCookie(token, secure) {
     "HttpOnly",
     "SameSite=Strict",
   ];
+  if (cfg.cookieDomain) parts.push(`Domain=${cfg.cookieDomain}`);
   if (secure) parts.push("Secure");
   return parts.join("; ");
 }
 
-function expiredCookie(secure) {
+function expiredCookie(secure, cfg) {
   const parts = [
     `${SESSION_COOKIE}=`,
     "Path=/",
@@ -255,6 +267,7 @@ function expiredCookie(secure) {
     "HttpOnly",
     "SameSite=Strict",
   ];
+  if (cfg.cookieDomain) parts.push(`Domain=${cfg.cookieDomain}`);
   if (secure) parts.push("Secure");
   return parts.join("; ");
 }
@@ -325,11 +338,19 @@ function recordLoginFailure(ip) {
 
 function safeNext(value) {
   const text = String(value || "");
-  if (!text.startsWith("/") || text.startsWith("//") || text.includes("\\")) {
+  if (text.startsWith("/") && !text.startsWith("//") && !text.includes("\\")) {
+    if (text.startsWith("/login") || text.startsWith("/logout")) return "/";
+    return text;
+  }
+  try {
+    const target = new URL(text);
+    if (target.protocol !== "https:") return "/";
+    if (target.username || target.password || target.port) return "/";
+    if (!TRUSTED_NEXT_HOSTS.has(target.hostname)) return "/";
+    return target.href;
+  } catch (error) {
     return "/";
   }
-  if (text.startsWith("/login") || text.startsWith("/logout")) return "/";
-  return text;
 }
 
 function sameOrigin(request) {
@@ -405,7 +426,7 @@ async function handleLogin(request, env, cfg) {
   LOGIN_FAILS.delete(ip);
   const token = await createSession(cfg);
   const secure = new URL(request.url).protocol === "https:";
-  return redirect(next, { "Set-Cookie": sessionCookie(token, secure) });
+  return redirect(next, { "Set-Cookie": sessionCookie(token, secure, cfg) });
 }
 
 function agentError(error) {
@@ -555,7 +576,7 @@ export default {
     if (path === "/logout") {
       if (request.method !== "POST") return methodNotAllowed(["POST"]);
       if (!sameOrigin(request)) return json(403, { error: "bad_origin" });
-      return redirect("/login", { "Set-Cookie": expiredCookie(secure) });
+      return redirect("/login", { "Set-Cookie": expiredCookie(secure, cfg) });
     }
 
     const session = await readSession(request, cfg);

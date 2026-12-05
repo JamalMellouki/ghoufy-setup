@@ -1,0 +1,20 @@
+name = "opencode"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+# Public URL: https://opencode.ghoufrita.workers.dev
+#
+# The Worker validates the same signed cookie as the `vps` console. Set these
+# secrets on BOTH Workers (use the same values):
+#
+#   npx wrangler secret put UI_SESSION_SECRET --name vps
+#   npx wrangler secret put UI_SESSION_SECRET --name opencode
+#   npx wrangler secret put OPENCODE_TOKEN    --name opencode
+#
+# OPENCODE_TOKEN is the internal nginx route token from
+# /etc/ghoufy/opencode.env on the VM. It never reaches the browser.
+[vars]
+OPENCODE_UPSTREAM = "https://app-6hxyk0u5l0.ca-central-2.artificiallabs.net/ssh/opencode"
+CONSOLE_URL = "https://vps.ghoufrita.workers.dev"
+PUBLIC_URL = "https://opencode.ghoufrita.workers.dev"
